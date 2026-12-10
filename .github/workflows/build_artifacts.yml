@@ -64,6 +64,18 @@ jobs:
           MDIXColorsVersion: ${{ inputs.mdix-colors-version }}
           MDIXMahAppsVersion: ${{ inputs.mdix-mahapps-version }}
 
+      # windows-11-arm opens the first-run privacy window (WWAHost) at sign-in, which covers the UI test windows
+      # https://github.com/actions/runner-images/pull/15364
+      - name: Close first-run windows
+        if: ${{ matrix.arch == 'arm64' }}
+        shell: pwsh
+        run: |
+          Get-Process | Where-Object { $_.ProcessName -in @('WWAHost', 'CloudExperienceHostBroker') -or $_.MainWindowTitle -match 'privacy' } |
+            ForEach-Object { Write-Output "Closing $($_.ProcessName) ($($_.Id))"; Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 2
+          Get-Process -Name StartMenuExperienceHost, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
       - name: Test
         timeout-minutes: 20
         run: dotnet test ${{ env.solution }} --configuration ${{ inputs.build-configuration }} --no-build
