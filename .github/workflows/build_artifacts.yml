@@ -77,7 +77,7 @@ jobs:
           Start-Sleep -Seconds 2
 
       - name: Test
-        timeout-minutes: 20
+        timeout-minutes: ${{ matrix.arch == 'arm64' && 40 || 20 }}
         run: dotnet test ${{ env.solution }} --configuration ${{ inputs.build-configuration }} --no-build
 
       - name: Upload Screenshots
